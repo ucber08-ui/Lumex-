@@ -93,4 +93,3 @@ function App(){
 }
 function LumexMark(){return <svg viewBox="0 0 100 100" className="lumex-mark" aria-hidden="true"><defs><linearGradient id="lm" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff"/><stop offset=".48" stopColor="#c9a8ff"/><stop offset="1" stopColor="#6d25ff"/></linearGradient></defs><path d="M19 11 L19 72 L80 72 L80 88 L5 88 L5 11 Z" fill="url(#lm)"/><path d="M34 11 L57 11 L57 54 L34 54 Z" fill="#7c36ff"/><path d="M34 11 L57 11 L57 54 L34 54 Z" fill="url(#lm)" opacity=".7"/><path d="M19 72 L57 54 L80 72 Z" fill="#a67aff" opacity=".55"/></svg>}
 createRoot(document.getElementById('root')).render(<App/> )
-    

@@ -84,5 +84,4 @@ export default function InviteCard({ srv, loading, link, notify }){
             </div>
           </li>})}</ul>}
   </div>
-                                                                  }
-                                                                                                                                                                    
+}
