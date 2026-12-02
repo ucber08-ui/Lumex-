@@ -4,6 +4,19 @@ import { Home, Zap, Gamepad2, Orbit, Users, Trophy, Gift, ChevronRight, Bell, Se
 import './style.css'
 import coinImg from './lumex-coin.png'
 
+const BOT_USERNAME = 'Lumex_universe_bot'
+const API_URL = 'https://abjcmkrgmllvcypifajs.supabase.co/functions/v1/lumex-api'
+const API_KEY = 'sb_publishable_Vp2F0UcMKnFwNvW7rEN-ww_K7SPayQa'
+const REF_REWARD = 10
+async function callApi(action){
+  const initData = window.Telegram?.WebApp?.initData
+  if(!initData) return null
+  try{
+    const r = await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:API_KEY},body:JSON.stringify({initData,action})})
+    return r.ok ? await r.json() : null
+  }catch(e){return null}
+}
+
 const tabs = [
   { id:'home', label:'Core', icon:Home }, { id:'earn', label:'Missions', icon:Zap },
   { id:'games', label:'Arcade', icon:Gamepad2 }, { id:'universe', label:'Universe', icon:Orbit },
@@ -19,6 +32,21 @@ function App(){
   const [tab,setTab]=useState('home'), [points,setPoints]=useState(()=>Number(localStorage.getItem('lumex_points')||0)), [energy,setEnergy]=useState(()=>Number(localStorage.getItem('lumex_energy')||100)), [level,setLevel]=useState(()=>Number(localStorage.getItem('lumex_level')||1)), [xp,setXp]=useState(()=>Number(localStorage.getItem('lumex_xp')||0)), [dailyAt,setDailyAt]=useState(()=>Number(localStorage.getItem('lumex_daily_at')||0)), [done,setDone]=useState(()=>JSON.parse(localStorage.getItem('lumex_done')||'[]')), [toast,setToast]=useState(''), [menu,setMenu]=useState(false), [wallet,setWallet]=useState(false), [clock,setClock]=useState(Date.now())
   useEffect(()=>{ const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand();tg.setHeaderColor?.('#090611');tg.setBackgroundColor?.('#090611')} },[])
   const notify=(s)=>{setToast(s);setTimeout(()=>setToast(''),2200)}
+  const [friends,setFriends]=useState(()=>Number(localStorage.getItem('lumex_friends')||0))
+  const syncAlliance=async()=>{
+    const res=await callApi('claim')
+    if(!res||!res.ok)return
+    setFriends(res.friends);localStorage.setItem('lumex_friends',res.friends)
+    if(res.claimed>0){setPoints(p=>p+res.claimed);notify(`+${res.claimed} LMX Points · alliance reward`)}
+  }
+  useEffect(()=>{syncAlliance()},[])
+  useEffect(()=>{if(tab==='friends')syncAlliance()},[tab])
+  const invite=()=>{
+    const myId=window.Telegram?.WebApp?.initDataUnsafe?.user?.id
+    const link=myId?`https://t.me/${BOT_USERNAME}?startapp=ref_${myId}`:`https://t.me/${BOT_USERNAME}`
+    const url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Join me in LUMEX — Collect the Light. Build Your Universe.')
+    window.Telegram?.WebApp?.openTelegramLink?window.Telegram.WebApp.openTelegramLink(url):window.open(url,'_blank')
+  }
   const claimed=dailyAt>0 && clock-dailyAt<86400000
   const remaining=Math.max(0,86400000-(clock-dailyAt))
   useEffect(()=>{const t=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(t)},[])
@@ -49,7 +77,7 @@ function App(){
       {tab==='earn'&&<section className="page-section"><div className="page-heading"><div className="eyebrow"><span className="pulse"/> YOUR PATH TO POWER</div><h1>Earn <em>light.</em></h1><p>Complete missions to charge your Core and move closer to the next realm.</p></div><div className="mission-summary"><div><small>AVAILABLE MISSIONS</small><b>{missions.length-done.length}<span> / {missions.length}</span></b></div><div className="summary-line"><i style={{width:`${done.length/missions.length*100}%`}}/></div><div className="mission-list">{missions.map(m=>{let Icon=m.icon,finished=done.includes(m.id);return <article className="mission-row" key={m.id}><div className="mission-icon"><Icon/></div><div className="mission-text"><small>{m.tag}</small><h3>{m.title}</h3><p>{m.detail}</p></div><div className="mission-reward"><b>+{m.reward}</b><small>POINTS</small></div><button className={`mission-action ${finished?'finished':''}`} onClick={()=>m.id==='daily'?claim():complete(m)}>{finished||m.id==='daily'&&claimed?<Check size={17}/>:<ChevronRight size={18}/>}</button></article>})}</div></div></section>}
       {tab==='games'&&<section className="page-section"><div className="page-heading"><div className="eyebrow"><span className="pulse"/> TEST YOUR INSTINCT</div><h1>Nebula <em>arcade.</em></h1><p>Enter the rift. Collect fragments. Beat your own record.</p></div><div className="game-feature"><div className="game-art"><div className="game-rift"/><div className="game-shard s1"/><div className="game-shard s2"/><div className="game-shard s3"/><span className="game-label">COMING INTO ORBIT</span></div><div className="game-info"><div className="section-kicker">ARCADE / 001</div><h2>Nebula Run</h2><p>Dash through a shifting cosmic field. Gather light shards and escape the dark matter.</p><div className="game-stats"><span><b>∞</b><small>ENDLESS</small></span><span><b>✦ 20</b><small>SHARDS GOAL</small></span><span><b>+600</b><small>REWARD PTS</small></span></div><button className="primary-btn" onClick={()=>notify('Nebula Run is being prepared for launch')}>ENTER ARCADE <ArrowUpRight size={16}/></button></div></div></section>}
       {tab==='universe'&&<section className="page-section"><div className="page-heading"><div className="eyebrow"><span className="pulse"/> MAP OF THE KNOWN LIGHT</div><h1>Your <em>universe.</em></h1><p>Every realm holds a new secret. Strengthen your Core to travel further.</p></div><div className="universe-hero"><div className="universe-nebula"/><div className="universe-title"><div className="section-kicker">REALM 01 / OPEN</div><h2>Nova</h2><p>The first spark. Where every journey begins.</p></div></div><div className="realm-grid">{['Nova','Astral','Eclipse','Void','Elysium'].map((w,i)=><div className={`realm-card ${i?'sealed':''}`} key={w}><div className={`realm-art r${i}`}>{i?<LockKeyhole/>:<LumexMark/>}</div><div><small>REALM 0{i+1}</small><h3>{w}</h3><p>{i?'Reach Core Level '+[0,5,10,20,30][i]+' to unlock':'Your journey starts here'}</p></div></div>)}</div></section>}
-      {tab==='friends'&&<section className="page-section"><div className="page-heading"><div className="eyebrow"><span className="pulse"/> LIGHT IS STRONGER TOGETHER</div><h1>Build your <em>alliance.</em></h1><p>Invite explorers into your universe. Your journey grows with every new light.</p></div><div className="invite-card"><div className="invite-symbol"><Users/></div><div className="section-kicker">ALLIANCE PROTOCOL</div><h2>Bring light<br/>to another world.</h2><p>Invite a friend and complete your first mission together to unlock alliance rewards.</p><button className="primary-btn" onClick={()=>{const url='https://t.me/share/url?url='+encodeURIComponent(location.href)+'&text='+encodeURIComponent('Join me in LUMEX — Collect the Light. Build Your Universe.');window.Telegram?.WebApp?.openTelegramLink?window.Telegram.WebApp.openTelegramLink(url):window.open(url,'_blank')}}>INVITE AN EXPLORER <ArrowUpRight size={16}/></button><div className="invite-bottom"><span>YOUR ALLIANCE</span><b>0 EXPLORERS</b></div></div></section>}
+      {tab==='friends'&&<section className="page-section"><div className="page-heading"><div className="eyebrow"><span className="pulse"/> LIGHT IS STRONGER TOGETHER</div><h1>Build your <em>alliance.</em></h1><p>Invite explorers into your universe. Your journey grows with every new light.</p></div><div className="invite-card"><div className="invite-symbol"><Users/></div><div className="section-kicker">ALLIANCE PROTOCOL</div><h2>Bring light<br/>to another world.</h2><p>Invite a friend and earn +10 LMX Points for every explorer who joins through your link.</p><button className="primary-btn" onClick={invite}>INVITE AN EXPLORER <ArrowUpRight size={16}/></button><div className="invite-bottom"><span>YOUR ALLIANCE</span><b>{friends} {friends===1?'EXPLORER':'EXPLORERS'}</b></div></div></section>}
       <footer className="footer"><span>© 2026 LUMEX UNIVERSE</span><span><i/> SYSTEMS ONLINE</span><span>COLLECT THE LIGHT <b>✦</b></span></footer>
     </main>
     <nav className="mobile-bottom-nav" aria-label="Main navigation">{tabs.map(({id,label,icon:Icon})=><button key={id} className={tab===id?'active':''} onClick={()=>{setTab(id);setMenu(false)}}><Icon size={19}/><span>{label}</span></button>)}</nav>
